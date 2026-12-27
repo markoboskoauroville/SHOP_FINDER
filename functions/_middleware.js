@@ -2,8 +2,8 @@
 //
 // Cloudflare serves the app itself (public/index.html) as a static file, so the page opens even
 // while the machine sleeps. The page's data addresses are relayed to the machine's own server,
-// reached by its public name (not a secret; Caddy lets /shopfinder through without the door key,
-// the app is public). The machine holds the keys and makes the Google calls itself:
+// reached by its public name (not a secret; a Cloudflare Tunnel on the machine passes only the
+// addresses below to 127.0.0.1:8900, no open port). The machine holds the keys and makes the Google calls itself:
 //     /pools.json   the hours update_pools.py wrote on the machine
 //     /update       start the updater (it answers at once; the page polls /health)
 //     /health       when pools.json was written, and whether a run is going
@@ -13,7 +13,7 @@
 // When the machine does not answer in time the page gets {ok:false, asleep:true} (config.js gets
 // a valid script saying so) and shows the free option. Everything else is a static file.
 
-const ORIGIN = 'https://130-61-181-83.sslip.io/shopfinder';
+const ORIGIN = 'https://shopfinder-origin.markobosko.org/shopfinder';
 const WAIT = { '/pools.json': 12000, '/update': 20000, '/health': 12000, '/config.js': 8000, '/places': 25000 };
 const TILE_WAIT = 15000;
 

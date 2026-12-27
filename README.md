@@ -55,7 +55,7 @@ door the settings addresses answer 404 and the panel says the keys live on the m
 
 The server never fails to start because a port is taken (`portpick.py`): 8080, then the next
 fifteen, then any, and the banner says which. On the machine (PREFIX set) a taken port is an error
-for systemd, never a move, because Caddy routes to one number.
+for systemd, never a move, because the tunnel routes to one number.
 
 ## Erste (v20, 20.10.2026)
 
@@ -119,3 +119,22 @@ environment, without copying it.
 git push                    # the machine pulls within a minute and restarts the service
 bash deploy.sh              # the page to shopfinder.markobosko.org
 ```
+
+## The route from the page to the machine (27.12.2026)
+
+```
+shopfinder.markobosko.org        Cloudflare Pages: the page, and functions/_middleware.js
+  -> shopfinder-origin.markobosko.org/shopfinder/...   Cloudflare Tunnel "shopfinder"
+  -> shopfinder-tunnel.service on the machine          outbound only, no open port
+  -> shopfinder.service, 127.0.0.1:8900
+```
+
+The tunnel's config is `/etc/cloudflared/shopfinder.yml` on the machine. It passes only the
+addresses `functions/_middleware.js` relays (`/pools.json`, `/update`, `/health`, `/config.js`,
+`/places`, `/gtile/...`); everything else is 404. A new relayed address goes in both places.
+Both services start at boot. The old route (Caddy on port 443) went away when the machine was
+rebuilt on 2.11.2026: Cloudflare then answered 525.
+
+The machine holds only the Groq key now, so the hours come through the free Groq fallback and the
+paid Google option is off. `bash deploy.sh key` adds the Anthropic and Google keys, whose calls are
+billed.

@@ -1,8 +1,8 @@
 #!/bin/bash
 # install.sh, run ON the Oracle machine: the Shop & Pool Finder as a service on 127.0.0.1:8900 under
 # /shopfinder, updated from GitHub every minute (the shape of MAHA_TRANSCRIBE_FLASK/install.sh), and
-# a timer that refreshes the pool hours every morning. Caddy routes /shopfinder/* here
-# (ABLETON_TEACHER/oracle/second.sh). No key is in the repo: update_pools.py reads
+# a timer that refreshes the pool hours every morning. The Cloudflare Tunnel
+# shopfinder-tunnel.service (not made here, see README.md) routes /shopfinder/* here. No key is in the repo: update_pools.py reads
 # /home/ubuntu/.shopfinder/anthropic_key (Claude Haiku; groq_key is the fallback), which deploy.sh
 # (from the Mac) writes over ssh.
 #   ssh teacher-vm 'bash -s' < install.sh
