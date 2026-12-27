@@ -30,10 +30,12 @@ if m: print('google_maps_key ' + m[-1])
 # the Anthropic key (13.9.2026): update_pools.py reads the pool pages with Claude Haiku; the file in
 # the API folder is Claude_api.txt on the phone, any Claude*.txt / claude*.txt on the Mac
 import glob
-for path in sorted(glob.glob(os.path.expanduser('~/Downloads/API/[Cc]laude*.txt'))):
+# 27.12.2026: the tested keys live in 'Anthropic Claude keys.txt' (first key = the API account); older Claude*.txt after it
+for path in [os.path.expanduser('~/Downloads/API/Anthropic Claude keys.txt')] + sorted(glob.glob(os.path.expanduser('~/Downloads/API/[Cc]laude*.txt'))):
+    if not os.path.exists(path): continue
     a = re.findall(r'sk-ant-[A-Za-z0-9_\-]{20,}', open(path).read())
     if a:
-        print('anthropic_key ' + a[-1]); break
+        print('anthropic_key ' + a[0]); break
 KEYS
   exit 0
 fi
