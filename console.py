@@ -85,7 +85,8 @@ def open_page(target):
         if shutil.which("timeout"):
             cmd = ["timeout", "-k", "5", "30"] + cmd
         try:
-            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            # stdin too: on macOS a new session that holds our terminal takes it away when it exits
+            subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
             return True
         except Exception:
             continue

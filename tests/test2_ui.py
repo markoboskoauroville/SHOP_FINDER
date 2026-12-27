@@ -59,7 +59,7 @@ port = c.port
 p = subprocess.Popen(["bash", os.path.join(clone, "mapool")], stdin=s, stdout=s, stderr=s, close_fds=True,
                      env=dict(os.environ, PORT=str(port), HOST="127.0.0.1", TERM="xterm-256color", PATH=stub + os.pathsep + os.environ["PATH"]), start_new_session=True)
 os.close(s)
-c2 = Console.__new__(Console); c2.m = m; c2.p = p; c2.port = port; c2.buf = b""; c2.pgid = os.getpgid(p.pid)
+c2 = Console.__new__(Console); c2.m = m; c2.p = p; c2.port = port; c2.pgid = os.getpgid(p.pid); c2.drain()
 try:
     check("mapool starts the console", c2.wait_for("q quit   o open page", 10), c2.screen()[-200:])
     check("mapool serves the port", wait_port(port, 10))

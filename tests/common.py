@@ -12,6 +12,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.request
 
@@ -98,23 +99,31 @@ class Console:
                                   env=e, close_fds=True, start_new_session=True)
         os.close(s)
         self.pgid = os.getpgid(self.p.pid)
-        self.buf = b""
+        self.drain()
 
-    def read(self, seconds=0.5):
-        end = time.time() + seconds
-        while time.time() < end:
-            try:
-                r, _, _ = select.select([self.m], [], [], 0.1)
-            except (OSError, ValueError):
-                break
-            if r:
+    def drain(self):
+        """Read the pty all the time, in a thread: macOS holds about 1 KB of unread output, so a
+        server nobody reads stops inside its own banner and never answers the port."""
+        self.buf = b""
+        self.done = threading.Event()
+
+        def pump():
+            while not self.done.is_set():
                 try:
+                    if not select.select([self.m], [], [], 0.1)[0]:
+                        continue
                     chunk = os.read(self.m, 65536)
-                except OSError:
+                except (OSError, ValueError):
                     break
                 if not chunk:
                     break
                 self.buf += chunk
+
+        self.reader = threading.Thread(target=pump, daemon=True)
+        self.reader.start()
+
+    def read(self, seconds=0.5):
+        time.sleep(seconds)
         return strip_ansi(self.buf)
 
     def wait_for(self, text, seconds=10):
@@ -148,26 +157,19 @@ class Console:
                     pass
                 time.sleep(0.5)
         self.p.poll()
+        self.done.set()
+        self.reader.join(2)
         try:
             os.close(self.m)
         except OSError:
             pass
 
     def left_behind(self):
-        """Processes still in the group. ps -g is the SESSION on procps-ng: read /proc/*/stat field 5."""
-        left = []
-        for pid in os.listdir("/proc"):
-            if not pid.isdigit():
-                continue
-            try:
-                with open("/proc/%s/stat" % pid) as f:
-                    st = f.read()
-                pgrp = int(st[st.rindex(")") + 2:].split()[2])
-            except (OSError, ValueError, IndexError):
-                continue
-            if pgrp == self.pgid and int(pid) != os.getpid():
-                left.append(int(pid))
-        return left
+        """Processes still in the group. ps -g is the SESSION on procps-ng and /proc is Linux only:
+        ask every ps for pid and pgid and compare here."""
+        out = subprocess.run(["ps", "-A", "-o", "pid=", "-o", "pgid="], capture_output=True, text=True, timeout=30, check=True).stdout
+        rows = [tuple(map(int, line.split())) for line in out.splitlines() if line.strip()]
+        return [pid for pid, pgrp in rows if pgrp == self.pgid and pid != os.getpid()]
 
 
 def termios_winsz():
